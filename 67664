@@ -1,0 +1,1509 @@
+-- ╔══════════════════════════════════════════╗
+-- ║           MOONDIETY UI CLONE             ║
+-- ║        Made by JigglyPuffMC              ║
+-- ╚══════════════════════════════════════════╝
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- ═══ COLORS ═══
+local C = {
+    BG_DARK    = Color3.fromRGB(10, 6, 8),
+    BG_PANEL   = Color3.fromRGB(26, 10, 13),
+    BG_CARD    = Color3.fromRGB(32, 12, 16),
+    BG_ITEM    = Color3.fromRGB(42, 16, 21),
+    RED        = Color3.fromRGB(232, 50, 74),
+    RED_DARK   = Color3.fromRGB(192, 32, 64),
+    WHITE      = Color3.fromRGB(240, 232, 234),
+    GREY       = Color3.fromRGB(160, 128, 136),
+    MUTED      = Color3.fromRGB(96, 72, 80),
+    GREEN      = Color3.fromRGB(74, 222, 128),
+    TRANSPARENT = Color3.fromRGB(0,0,0),
+}
+
+-- ═══ HELPERS ═══
+local function tween(obj, props, t, style, dir)
+    local info = TweenInfo.new(t or 0.25, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+    TweenService:Create(obj, info, props):Play()
+end
+
+local function newInst(cls, props)
+    local o = Instance.new(cls)
+    for k,v in pairs(props) do o[k] = v end
+    return o
+end
+
+local function corner(parent, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 8)
+    c.Parent = parent
+end
+
+local function stroke(parent, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color or C.RED
+    s.Thickness = thickness or 1
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    s.Parent = parent
+end
+
+local function padding(parent, t,b,l,r)
+    local p = Instance.new("UIPadding")
+    p.PaddingTop    = UDim.new(0, t or 8)
+    p.PaddingBottom = UDim.new(0, b or 8)
+    p.PaddingLeft   = UDim.new(0, l or 8)
+    p.PaddingRight  = UDim.new(0, r or 8)
+    p.Parent = parent
+end
+
+local function listLayout(parent, dir, spacing, align)
+    local l = Instance.new("UIListLayout")
+    l.FillDirection = dir or Enum.FillDirection.Vertical
+    l.SortOrder = Enum.SortOrder.LayoutOrder
+    l.Padding = UDim.new(0, spacing or 6)
+    if align then l.HorizontalAlignment = align end
+    l.Parent = parent
+    return l
+end
+
+local function label(parent, text, size, color, weight, xalign)
+    local l = newInst("TextLabel", {
+        Text = text,
+        TextSize = size or 13,
+        TextColor3 = color or C.WHITE,
+        Font = weight == "bold" and Enum.Font.GothamBold or (weight == "semi" and Enum.Font.GothamSemibold or Enum.Font.Gotham),
+        BackgroundTransparency = 1,
+        TextXAlignment = xalign or Enum.TextXAlignment.Left,
+        Size = UDim2.new(1, 0, 0, size and size + 6 or 18),
+        Parent = parent,
+    })
+    return l
+end
+
+-- ═══════════════════════════════════════
+--  ROOT SCREENGUI
+-- ═══════════════════════════════════════
+local ScreenGui = newInst("ScreenGui", {
+    Name = "MoondietyUI",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    Parent = gethui and gethui() or LocalPlayer.PlayerGui,
+})
+
+-- ════════════════════════════════════════════════
+--  SECTION 1 — LOADING SCREEN
+-- ════════════════════════════════════════════════
+local LoadFrame = newInst("Frame", {
+    Name = "LoadScreen",
+    Size = UDim2.new(1,0,1,0),
+    BackgroundColor3 = C.BG_DARK,
+    ZIndex = 100,
+    Parent = ScreenGui,
+})
+
+-- radial glow
+local LoadGlow = newInst("ImageLabel", {
+    Size = UDim2.new(0,600,0,400),
+    Position = UDim2.new(0.5,-300,0.5,-200),
+    BackgroundTransparency = 1,
+    Image = "rbxassetid://6015897843",
+    ImageColor3 = Color3.fromRGB(180,20,40),
+    ImageTransparency = 0.5,
+    ZIndex = 101,
+    Parent = LoadFrame,
+})
+
+-- stars
+for i = 1, 60 do
+    local s = newInst("Frame", {
+        Size = UDim2.new(0, math.random(1,3), 0, math.random(1,3)),
+        Position = UDim2.new(math.random(), 0, math.random(), 0),
+        BackgroundColor3 = Color3.fromRGB(255,255,255),
+        BackgroundTransparency = math.random()*0.5 + 0.3,
+        ZIndex = 102,
+        Parent = LoadFrame,
+    })
+    corner(s, 2)
+    local delay_t = math.random() * 3
+    task.delay(delay_t, function()
+        while s and s.Parent do
+            tween(s, {BackgroundTransparency = 0.1}, 1 + math.random(), Enum.EasingStyle.Sine)
+            task.wait(1 + math.random())
+            tween(s, {BackgroundTransparency = 0.8}, 1 + math.random(), Enum.EasingStyle.Sine)
+            task.wait(1 + math.random())
+        end
+    end)
+end
+
+-- center container
+local LoadCenter = newInst("Frame", {
+    Size = UDim2.new(0,460,0,160),
+    Position = UDim2.new(0.5,-230,0.5,-80),
+    BackgroundTransparency = 1,
+    ZIndex = 103,
+    Parent = LoadFrame,
+})
+
+-- logo circle + M
+local LogoCircle = newInst("Frame", {
+    Size = UDim2.new(0,76,0,76),
+    Position = UDim2.new(0,0,0,20),
+    BackgroundColor3 = Color3.fromRGB(30,8,12),
+    ZIndex = 104,
+    Parent = LoadCenter,
+})
+corner(LogoCircle, 38)
+stroke(LogoCircle, C.RED, 2)
+
+local LogoM = newInst("TextLabel", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 36,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,1,0),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 105,
+    Parent = LogoCircle,
+})
+
+-- pulse logo
+local function pulseLoop()
+    while LogoCircle and LogoCircle.Parent do
+        tween(LogoCircle, {BackgroundColor3 = Color3.fromRGB(50,10,18)}, 1, Enum.EasingStyle.Sine)
+        task.wait(1)
+        tween(LogoCircle, {BackgroundColor3 = Color3.fromRGB(30,8,12)}, 1, Enum.EasingStyle.Sine)
+        task.wait(1)
+    end
+end
+task.spawn(pulseLoop)
+
+-- title block
+local TitleBlock = newInst("Frame", {
+    Size = UDim2.new(0,340,0,60),
+    Position = UDim2.new(0,100,0,28),
+    BackgroundTransparency = 1,
+    ZIndex = 104,
+    Parent = LoadCenter,
+})
+listLayout(TitleBlock, Enum.FillDirection.Vertical, 2)
+
+local TitleLabel = newInst("TextLabel", {
+    Text = "MOONDIETY",
+    Font = Enum.Font.GothamBold,
+    TextSize = 32,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,42),
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 105,
+    Parent = TitleBlock,
+})
+
+local SubLabel = newInst("TextLabel", {
+    Text = "LOADING INTERFACE",
+    Font = Enum.Font.GothamSemibold,
+    TextSize = 11,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,16),
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 105,
+    Parent = TitleBlock,
+})
+
+-- progress bar track
+local BarTrack = newInst("Frame", {
+    Size = UDim2.new(0,420,0,4),
+    Position = UDim2.new(0,0,0,110),
+    BackgroundColor3 = Color3.fromRGB(50,20,25),
+    ZIndex = 104,
+    Parent = LoadCenter,
+})
+corner(BarTrack, 2)
+
+local BarFill = newInst("Frame", {
+    Size = UDim2.new(0,0,1,0),
+    BackgroundColor3 = C.RED,
+    ZIndex = 105,
+    Parent = BarTrack,
+})
+corner(BarFill, 2)
+
+-- dot on bar
+local BarDot = newInst("Frame", {
+    Size = UDim2.new(0,12,0,12),
+    Position = UDim2.new(1,-6,0.5,-6),
+    BackgroundColor3 = C.WHITE,
+    ZIndex = 106,
+    Parent = BarFill,
+})
+corner(BarDot, 6)
+
+-- status + pct labels
+local StatusLabel = newInst("TextLabel", {
+    Text = "Initializing systems...",
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    TextColor3 = C.GREY,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,320,0,20),
+    Position = UDim2.new(0,0,0,122),
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 104,
+    Parent = LoadCenter,
+})
+
+local PctLabel = newInst("TextLabel", {
+    Text = "0%",
+    Font = Enum.Font.GothamSemibold,
+    TextSize = 12,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,80,0,20),
+    Position = UDim2.new(0,340,0,122),
+    TextXAlignment = Enum.TextXAlignment.Right,
+    ZIndex = 104,
+    Parent = LoadCenter,
+})
+
+-- footer
+local FooterLabel = newInst("TextLabel", {
+    Text = "SECURE BOOT  |  FLING THINGS AND PEOPLE",
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    TextColor3 = C.MUTED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,20),
+    Position = UDim2.new(0,0,1,-36),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 104,
+    Parent = LoadFrame,
+})
+
+-- ═══ animate loading ═══
+local statuses = {
+    "Initializing systems...",
+    "Fetching Fling Things and People...",
+    "Loading combat modules...",
+    "Connecting to servers...",
+    "Verifying license...",
+    "Almost there...",
+}
+local steps = {15, 39, 65, 82, 95, 100}
+
+local function animateLoad(onDone)
+    local pct = 0
+    for i, target in ipairs(steps) do
+        StatusLabel.Text = statuses[i] or statuses[#statuses]
+        while pct < target do
+            pct = math.min(pct + (0.5 + math.random() * 1.5), target)
+            local frac = pct / 100
+            tween(BarFill, {Size = UDim2.new(frac, 0, 1, 0)}, 0.1)
+            PctLabel.Text = math.floor(pct) .. "%"
+            task.wait(0.06 + math.random() * 0.04)
+        end
+        task.wait(0.15 + math.random() * 0.2)
+    end
+    task.wait(0.3)
+    -- EXPLODE OUT
+    tween(LoadFrame, {BackgroundTransparency = 1, Size = UDim2.new(1.1,0,1.1,0)}, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+    task.wait(0.5)
+    LoadFrame:Destroy()
+    if onDone then onDone() end
+end
+
+-- ════════════════════════════════════════════════
+--  SECTION 2 — TOP PILL (Moondiety bar)
+-- ════════════════════════════════════════════════
+local TopPill = newInst("Frame", {
+    Name = "TopPill",
+    Size = UDim2.new(0,180,0,34),
+    Position = UDim2.new(0.5,-90,0,10),
+    BackgroundColor3 = Color3.fromRGB(18,6,8),
+    Visible = false,
+    ZIndex = 10,
+    Parent = ScreenGui,
+})
+corner(TopPill, 20)
+stroke(TopPill, Color3.fromRGB(100,30,40), 1)
+
+local TopPillLayout = newInst("Frame", {
+    Size = UDim2.new(1,-16,1,0),
+    Position = UDim2.new(0,8,0,0),
+    BackgroundTransparency = 1,
+    ZIndex = 11,
+    Parent = TopPill,
+})
+listLayout(TopPillLayout, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left)
+TopPillLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- dot
+local PillDot = newInst("Frame", {
+    Size = UDim2.new(0,8,0,8),
+    BackgroundColor3 = C.RED,
+    ZIndex = 12,
+    Parent = TopPillLayout,
+})
+corner(PillDot, 4)
+
+local PillM = newInst("TextLabel", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,14,0,34),
+    ZIndex = 12,
+    Parent = TopPillLayout,
+})
+
+local PillName = newInst("TextLabel", {
+    Text = "Moondiety",
+    Font = Enum.Font.GothamSemibold,
+    TextSize = 13,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,100,0,34),
+    ZIndex = 12,
+    Parent = TopPillLayout,
+})
+
+-- blink dot animation
+task.spawn(function()
+    while PillDot and PillDot.Parent do
+        tween(PillDot, {BackgroundTransparency = 0.6}, 1, Enum.EasingStyle.Sine)
+        task.wait(1)
+        tween(PillDot, {BackgroundTransparency = 0}, 1, Enum.EasingStyle.Sine)
+        task.wait(1)
+    end
+end)
+
+-- pill click → mini panel
+local MiniPanelOpen = false
+local MiniPanel -- declared below
+TopPill.InputBegan:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+        MiniPanelOpen = not MiniPanelOpen
+        if MiniPanel then MiniPanel.Visible = MiniPanelOpen end
+    end
+end)
+
+-- ════════════════════════════════════════════════
+--  SECTION 3 — FLOAT BUTTON (M icon left side)
+-- ════════════════════════════════════════════════
+local FloatBtn = newInst("Frame", {
+    Name = "FloatBtn",
+    Size = UDim2.new(0,52,0,52),
+    Position = UDim2.new(0,12,0.5,-26),
+    BackgroundColor3 = Color3.fromRGB(20,6,8),
+    Visible = false,
+    ZIndex = 10,
+    Parent = ScreenGui,
+})
+corner(FloatBtn, 12)
+stroke(FloatBtn, C.RED, 2)
+
+local FloatM = newInst("TextLabel", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 24,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,1,0),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 11,
+    Parent = FloatBtn,
+})
+
+local MainPanelVisible = false
+local MainPanel -- declared below
+
+FloatBtn.InputBegan:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+        MainPanelVisible = not MainPanelVisible
+        if MainPanel then
+            MainPanel.Visible = MainPanelVisible
+            if MainPanelVisible then
+                MainPanel.Size = UDim2.new(0, 580, 0, 400)
+                tween(MainPanel, {Size = UDim2.new(0,680,0,440)}, 0.2, Enum.EasingStyle.Back)
+            end
+        end
+    end
+end)
+
+-- ════════════════════════════════════════════════
+--  SECTION 4 — ACTIVE KEYBINDS (top right)
+-- ════════════════════════════════════════════════
+local KeybindsPanel = newInst("Frame", {
+    Name = "KeybindsPanel",
+    Size = UDim2.new(0,210,0,70),
+    Position = UDim2.new(1,-222,0,52),
+    BackgroundColor3 = Color3.fromRGB(18,6,8),
+    Visible = false,
+    ZIndex = 10,
+    Parent = ScreenGui,
+})
+corner(KeybindsPanel, 10)
+stroke(KeybindsPanel, Color3.fromRGB(80,25,35), 1)
+padding(KeybindsPanel, 10,10,12,12)
+listLayout(KeybindsPanel, Enum.FillDirection.Vertical, 6)
+
+local KBHeader = newInst("Frame", {
+    Size = UDim2.new(1,0,0,20),
+    BackgroundTransparency = 1,
+    ZIndex = 11,
+    Parent = KeybindsPanel,
+})
+listLayout(KBHeader, Enum.FillDirection.Horizontal, 6)
+
+local KBMI = newInst("TextLabel", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,12,0,20),
+    ZIndex = 12,
+    Parent = KBHeader,
+})
+
+local KBTitle = newInst("TextLabel", {
+    Text = "Active Keybinds",
+    Font = Enum.Font.GothamSemibold,
+    TextSize = 12,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,120,0,20),
+    ZIndex = 12,
+    Parent = KBHeader,
+})
+
+local KBCount = newInst("Frame", {
+    Size = UDim2.new(0,22,0,18),
+    BackgroundColor3 = C.RED,
+    ZIndex = 12,
+    Parent = KBHeader,
+})
+corner(KBCount, 9)
+local KBCountLabel = newInst("TextLabel", {
+    Text = "0",
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,1,0),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 13,
+    Parent = KBCount,
+})
+
+local KBEmpty = newInst("TextLabel", {
+    Text = "No active binds",
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextColor3 = C.MUTED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,16),
+    ZIndex = 11,
+    Parent = KeybindsPanel,
+})
+
+-- ════════════════════════════════════════════════
+--  SECTION 5 — PANIC TOAST
+-- ════════════════════════════════════════════════
+local function showPanic()
+    local PanicFrame = newInst("Frame", {
+        Name = "PanicToast",
+        Size = UDim2.new(0,280,0,90),
+        Position = UDim2.new(1,-296,0,48),
+        BackgroundColor3 = Color3.fromRGB(18,6,8),
+        ZIndex = 50,
+        Parent = ScreenGui,
+    })
+    corner(PanicFrame, 10)
+    stroke(PanicFrame, C.RED, 1)
+    padding(PanicFrame, 12,12,14,12)
+    listLayout(PanicFrame, Enum.FillDirection.Vertical, 6)
+
+    -- red left border
+    local PanicBorder = newInst("Frame", {
+        Size = UDim2.new(0,3,1,0),
+        Position = UDim2.new(0,0,0,0),
+        BackgroundColor3 = C.RED,
+        ZIndex = 51,
+        Parent = PanicFrame,
+    })
+    corner(PanicBorder, 2)
+
+    local PanicHeader = newInst("Frame", {
+        Size = UDim2.new(1,0,0,20),
+        BackgroundTransparency = 1,
+        ZIndex = 51,
+        Parent = PanicFrame,
+    })
+    listLayout(PanicHeader, Enum.FillDirection.Horizontal, 8)
+
+    local PanicIcon = newInst("TextLabel", {
+        Text = "M",
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        TextColor3 = C.RED,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,14,0,20),
+        ZIndex = 52,
+        Parent = PanicHeader,
+    })
+
+    local PanicTitle = newInst("TextLabel", {
+        Text = "AUTO PANIC MODE",
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextColor3 = C.WHITE,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,180,0,20),
+        ZIndex = 52,
+        Parent = PanicHeader,
+    })
+
+    local PanicClose = newInst("TextButton", {
+        Text = "✕",
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextColor3 = C.GREY,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,20,0,20),
+        ZIndex = 52,
+        Parent = PanicHeader,
+    })
+    PanicClose.MouseButton1Click:Connect(function()
+        tween(PanicFrame, {Position = UDim2.new(1,10,0,48), BackgroundTransparency = 1}, 0.3)
+        task.wait(0.3)
+        PanicFrame:Destroy()
+    end)
+
+    local PanicBody = newInst("TextLabel", {
+        Text = "Activated! Ping exceeded the safety threshold. All active toggles have been disabled.",
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextColor3 = C.GREY,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,42),
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 51,
+        Parent = PanicFrame,
+    })
+
+    -- slide in
+    PanicFrame.Position = UDim2.new(1,10,0,48)
+    tween(PanicFrame, {Position = UDim2.new(1,-296,0,48)}, 0.3, Enum.EasingStyle.Back)
+
+    -- auto dismiss
+    task.delay(5, function()
+        if PanicFrame and PanicFrame.Parent then
+            tween(PanicFrame, {Position = UDim2.new(1,10,0,48), BackgroundTransparency = 1}, 0.3)
+            task.wait(0.3)
+            if PanicFrame and PanicFrame.Parent then PanicFrame:Destroy() end
+        end
+    end)
+end
+
+-- ════════════════════════════════════════════════
+--  SECTION 6 — MINI PANEL (pill click)
+-- ════════════════════════════════════════════════
+MiniPanel = newInst("Frame", {
+    Name = "MiniPanel",
+    Size = UDim2.new(0,320,0,260),
+    Position = UDim2.new(0.5,-160,0,52),
+    BackgroundColor3 = Color3.fromRGB(18,6,8),
+    Visible = false,
+    ZIndex = 20,
+    Parent = ScreenGui,
+})
+corner(MiniPanel, 14)
+stroke(MiniPanel, Color3.fromRGB(100,30,40), 1)
+listLayout(MiniPanel, Enum.FillDirection.Vertical, 0)
+
+-- mini profile row
+local MiniProfileRow = newInst("Frame", {
+    Size = UDim2.new(1,0,0,70),
+    BackgroundTransparency = 1,
+    ZIndex = 21,
+    Parent = MiniPanel,
+})
+padding(MiniProfileRow, 14,10,14,14)
+listLayout(MiniProfileRow, Enum.FillDirection.Horizontal, 12)
+
+local MiniAvatar = newInst("Frame", {
+    Size = UDim2.new(0,42,0,42),
+    BackgroundColor3 = Color3.fromRGB(30,10,14),
+    ZIndex = 22,
+    Parent = MiniProfileRow,
+})
+corner(MiniAvatar, 21)
+stroke(MiniAvatar, C.RED, 2)
+newInst("TextLabel", {
+    Text = "👤",
+    TextSize = 18,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,1,0),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 23,
+    Parent = MiniAvatar,
+})
+
+local MiniInfoCol = newInst("Frame", {
+    Size = UDim2.new(0,220,0,42),
+    BackgroundTransparency = 1,
+    ZIndex = 22,
+    Parent = MiniProfileRow,
+})
+listLayout(MiniInfoCol, Enum.FillDirection.Vertical, 2)
+
+newInst("TextLabel", {
+    Text = LocalPlayer.Name,
+    Font = Enum.Font.GothamBold,
+    TextSize = 15,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,22),
+    ZIndex = 23,
+    Parent = MiniInfoCol,
+})
+newInst("TextLabel", {
+    Text = "@"..LocalPlayer.Name.." · Delta",
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextColor3 = C.MUTED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,16),
+    ZIndex = 23,
+    Parent = MiniInfoCol,
+})
+
+-- divider
+local function divider(parent)
+    local d = newInst("Frame", {
+        Size = UDim2.new(1,0,0,1),
+        BackgroundColor3 = Color3.fromRGB(60,20,28),
+        ZIndex = 21,
+        Parent = parent,
+    })
+    return d
+end
+divider(MiniPanel)
+
+-- mini stats 2x2
+local MiniStatsGrid = newInst("Frame", {
+    Size = UDim2.new(1,0,0,80),
+    BackgroundTransparency = 1,
+    ZIndex = 21,
+    Parent = MiniPanel,
+})
+padding(MiniStatsGrid, 10,10,12,12)
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0.5,-6,0,52)
+gridLayout.CellPaddingSize = UDim2.new(0,8,0,8)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = MiniStatsGrid
+
+local function miniStat(icon, labelTxt, valTxt, unit)
+    local card = newInst("Frame", {
+        BackgroundColor3 = C.BG_CARD,
+        ZIndex = 22,
+        Parent = MiniStatsGrid,
+    })
+    corner(card, 8)
+    stroke(card, Color3.fromRGB(60,20,28), 1)
+    padding(card, 8,8,10,10)
+    listLayout(card, Enum.FillDirection.Horizontal, 8)
+    card.Size = UDim2.new(0,1,0,1) -- grid handles size
+
+    newInst("TextLabel", {
+        Text = icon,
+        TextSize = 14,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,20,1,0),
+        TextColor3 = C.RED,
+        ZIndex = 23,
+        Parent = card,
+    })
+    local infoCol = newInst("Frame", {
+        Size = UDim2.new(1,0,1,0),
+        BackgroundTransparency = 1,
+        ZIndex = 23,
+        Parent = card,
+    })
+    listLayout(infoCol, Enum.FillDirection.Vertical, 2)
+    newInst("TextLabel", {
+        Text = labelTxt,
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextColor3 = C.MUTED,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,14),
+        ZIndex = 24,
+        Parent = infoCol,
+    })
+    newInst("TextLabel", {
+        Text = valTxt .. (unit and " "..unit or ""),
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = C.WHITE,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,22),
+        ZIndex = 24,
+        Parent = infoCol,
+    })
+end
+
+miniStat("⚡","FPS","60","")
+miniStat("📶","Ping","152","ms")
+miniStat("👥","Players","3","")
+miniStat("🌐","Online","1482","")
+
+divider(MiniPanel)
+
+-- mini actions
+local MiniActions = newInst("Frame", {
+    Size = UDim2.new(1,0,0,100),
+    BackgroundTransparency = 1,
+    ZIndex = 21,
+    Parent = MiniPanel,
+})
+padding(MiniActions, 10,10,14,14)
+listLayout(MiniActions, Enum.FillDirection.Vertical, 8)
+
+local function miniBtn(txt, cb)
+    local btn = newInst("TextButton", {
+        Text = txt,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 13,
+        TextColor3 = C.GREY,
+        BackgroundColor3 = C.BG_CARD,
+        Size = UDim2.new(1,0,0,36),
+        ZIndex = 22,
+        Parent = MiniActions,
+    })
+    corner(btn, 8)
+    stroke(btn, Color3.fromRGB(60,20,28), 1)
+    btn.MouseEnter:Connect(function()
+        tween(btn, {BackgroundColor3 = C.BG_ITEM, TextColor3 = C.WHITE}, 0.15)
+    end)
+    btn.MouseLeave:Connect(function()
+        tween(btn, {BackgroundColor3 = C.BG_CARD, TextColor3 = C.GREY}, 0.15)
+    end)
+    btn.MouseButton1Click:Connect(function()
+        if cb then cb() end
+    end)
+    return btn
+end
+
+miniBtn("More about Moondiety", function()
+    -- open profile panel
+    MiniPanel.Visible = false
+    MiniPanelOpen = false
+end)
+
+miniBtn("Restore Window", function()
+    MiniPanel.Visible = false
+    MiniPanelOpen = false
+    if MainPanel then
+        MainPanel.Visible = true
+        MainPanelVisible = true
+    end
+end)
+
+-- ════════════════════════════════════════════════
+--  SECTION 7 — MAIN PANEL
+-- ════════════════════════════════════════════════
+MainPanel = newInst("Frame", {
+    Name = "MainPanel",
+    Size = UDim2.new(0,680,0,440),
+    Position = UDim2.new(0.5,-340,0.5,-220),
+    BackgroundColor3 = C.BG_PANEL,
+    Visible = false,
+    ZIndex = 15,
+    Parent = ScreenGui,
+})
+corner(MainPanel, 14)
+stroke(MainPanel, Color3.fromRGB(60,20,28), 1)
+
+-- drag
+local dragging, dragStart, panelStart = false, nil, nil
+MainPanel.InputBegan:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = inp.Position
+        panelStart = MainPanel.Position
+    end
+end)
+MainPanel.InputEnded:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+UserInputService.InputChanged:Connect(function(inp)
+    if dragging and inp.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = inp.Position - dragStart
+        MainPanel.Position = UDim2.new(
+            panelStart.X.Scale, panelStart.X.Offset + delta.X,
+            panelStart.Y.Scale, panelStart.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- panel header
+local PanelHeader = newInst("Frame", {
+    Size = UDim2.new(1,0,0,56),
+    BackgroundColor3 = Color3.fromRGB(20,8,10),
+    ZIndex = 16,
+    Parent = MainPanel,
+})
+corner(PanelHeader, 14)
+-- bottom corners fix
+local PanelHeaderFix = newInst("Frame", {
+    Size = UDim2.new(1,0,0,14),
+    Position = UDim2.new(0,0,1,-14),
+    BackgroundColor3 = Color3.fromRGB(20,8,10),
+    ZIndex = 16,
+    Parent = PanelHeader,
+})
+
+padding(PanelHeader, 0,0,16,16)
+listLayout(PanelHeader, Enum.FillDirection.Horizontal, 12)
+PanelHeader.Size = UDim2.new(1,0,0,56)
+
+-- logo
+local PHLogo = newInst("Frame", {
+    Size = UDim2.new(0,160,0,56),
+    BackgroundTransparency = 1,
+    ZIndex = 17,
+    Parent = PanelHeader,
+})
+listLayout(PHLogo, Enum.FillDirection.Horizontal, 8)
+PHLogo.VerticalAlignment = Enum.VerticalAlignment.Center
+
+local PHM = newInst("TextLabel", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 22,
+    TextColor3 = C.RED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0,22,0,56),
+    ZIndex = 18,
+    Parent = PHLogo,
+})
+
+local PHBrand = newInst("Frame", {
+    Size = UDim2.new(0,120,0,40),
+    BackgroundTransparency = 1,
+    ZIndex = 18,
+    Parent = PHLogo,
+})
+listLayout(PHBrand, Enum.FillDirection.Vertical, 2)
+
+newInst("TextLabel", {
+    Text = "Moondiety",
+    Font = Enum.Font.GothamBold,
+    TextSize = 16,
+    TextColor3 = C.WHITE,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,24),
+    ZIndex = 19,
+    Parent = PHBrand,
+})
+newInst("TextLabel", {
+    Text = "MADE BY JIGGLYPUFFMC",
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    TextColor3 = C.MUTED,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1,0,0,14),
+    ZIndex = 19,
+    Parent = PHBrand,
+})
+
+-- search box
+local PHSearch = newInst("TextBox", {
+    PlaceholderText = "🔍  Search...",
+    Text = "",
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    TextColor3 = C.GREY,
+    PlaceholderColor3 = C.MUTED,
+    BackgroundColor3 = Color3.fromRGB(30,10,14),
+    Size = UDim2.new(1,-230,0,30),
+    ZIndex = 17,
+    ClearTextOnFocus = false,
+    Parent = PanelHeader,
+})
+corner(PHSearch, 15)
+stroke(PHSearch, Color3.fromRGB(80,25,35), 1)
+padding(PHSearch, 0,0,12,12)
+
+-- close btn
+local PHClose = newInst("TextButton", {
+    Text = "✕",
+    Font = Enum.Font.GothamSemibold,
+    TextSize = 14,
+    TextColor3 = C.GREY,
+    BackgroundColor3 = Color3.fromRGB(40,10,15),
+    Size = UDim2.new(0,30,0,30),
+    ZIndex = 17,
+    Parent = PanelHeader,
+})
+corner(PHClose, 7)
+PHClose.MouseButton1Click:Connect(function()
+    tween(MainPanel, {Size = UDim2.new(0,580,0,360), BackgroundTransparency = 0.3}, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+    task.wait(0.2)
+    MainPanel.Visible = false
+    MainPanelVisible = false
+    MainPanel.Size = UDim2.new(0,680,0,440)
+    MainPanel.BackgroundTransparency = 0
+end)
+
+-- panel body (sidebar + content)
+local PanelBody = newInst("Frame", {
+    Size = UDim2.new(1,0,1,-56),
+    Position = UDim2.new(0,0,0,56),
+    BackgroundTransparency = 1,
+    ZIndex = 16,
+    Parent = MainPanel,
+})
+
+-- ── SIDEBAR ──
+local Sidebar = newInst("Frame", {
+    Size = UDim2.new(0,180,1,0),
+    BackgroundColor3 = Color3.fromRGB(18,8,10),
+    ZIndex = 17,
+    Parent = PanelBody,
+})
+-- right border
+local SidebarBorder = newInst("Frame", {
+    Size = UDim2.new(0,1,1,0),
+    Position = UDim2.new(1,-1,0,0),
+    BackgroundColor3 = Color3.fromRGB(60,20,28),
+    ZIndex = 18,
+    Parent = Sidebar,
+})
+
+padding(Sidebar, 10,10,8,8)
+listLayout(Sidebar, Enum.FillDirection.Vertical, 4)
+
+local activeNavBtn = nil
+
+local function navItem(icon, txt, tabName)
+    local btn = newInst("TextButton", {
+        Text = "",
+        BackgroundColor3 = C.TRANSPARENT,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,36),
+        ZIndex = 18,
+        Parent = Sidebar,
+    })
+    corner(btn, 8)
+    listLayout(btn, Enum.FillDirection.Horizontal, 8)
+    btn.Size = UDim2.new(1,-2,0,36)
+    padding(btn, 0,0,10,10)
+    btn.VerticalAlignment = Enum.VerticalAlignment.Center
+
+    local iconL = newInst("TextLabel", {
+        Text = icon,
+        TextSize = 14,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,18,0,36),
+        ZIndex = 19,
+        Parent = btn,
+    })
+    local txtL = newInst("TextLabel", {
+        Text = txt,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 13,
+        TextColor3 = C.GREY,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,36),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 19,
+        Parent = btn,
+    })
+
+    local function setActive(active)
+        if active then
+            tween(btn, {BackgroundColor3 = C.RED, BackgroundTransparency = 0}, 0.15)
+            tween(txtL, {TextColor3 = C.WHITE}, 0.15)
+        else
+            tween(btn, {BackgroundColor3 = C.TRANSPARENT, BackgroundTransparency = 1}, 0.15)
+            tween(txtL, {TextColor3 = C.GREY}, 0.15)
+        end
+    end
+
+    btn.MouseEnter:Connect(function()
+        if activeNavBtn ~= btn then
+            tween(btn, {BackgroundColor3 = C.BG_ITEM, BackgroundTransparency = 0}, 0.15)
+        end
+    end)
+    btn.MouseLeave:Connect(function()
+        if activeNavBtn ~= btn then
+            tween(btn, {BackgroundColor3 = C.TRANSPARENT, BackgroundTransparency = 1}, 0.15)
+        end
+    end)
+
+    btn.MouseButton1Click:Connect(function()
+        if activeNavBtn then
+            -- deactivate old
+            local old = activeNavBtn
+            tween(old, {BackgroundColor3 = C.TRANSPARENT, BackgroundTransparency = 1}, 0.15)
+            -- get txtL of old
+            for _,c in ipairs(old:GetChildren()) do
+                if c:IsA("TextLabel") and c.TextXAlignment == Enum.TextXAlignment.Left then
+                    tween(c, {TextColor3 = C.GREY}, 0.15)
+                end
+            end
+        end
+        activeNavBtn = btn
+        setActive(true)
+        -- show tab
+        for _,f in ipairs(ContentArea:GetChildren()) do
+            if f:IsA("Frame") then
+                f.Visible = f.Name == tabName
+            end
+        end
+    end)
+
+    return btn, setActive
+end
+
+local ContentArea = newInst("ScrollingFrame", {
+    Name = "ContentArea",
+    Size = UDim2.new(1,-180,1,0),
+    Position = UDim2.new(0,180,0,0),
+    BackgroundTransparency = 1,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = C.RED_DARK,
+    ZIndex = 17,
+    Parent = PanelBody,
+})
+listLayout(ContentArea, Enum.FillDirection.Vertical, 0)
+ContentArea.AutomaticCanvasSize = Enum.AutomaticSize.Y
+
+-- nav items
+local combatBtn, combatActivate = navItem("⚔️","Combat","TabCombat")
+local aurasBtn, aurasActivate  = navItem("✨","Auras","TabAuras")
+local targetBtn, targetActivate = navItem("🎯","Target","TabTarget")
+local serverBtn, serverActivate = navItem("🖥️","Server","TabServer")
+local invinBtn, invinActivate  = navItem("🛡️","Invincibility","TabInvincibility")
+
+-- spacer in sidebar
+newInst("Frame", {
+    Size = UDim2.new(1,0,1,0),
+    BackgroundTransparency = 1,
+    ZIndex = 17,
+    Parent = Sidebar,
+})
+
+-- sidebar M logo button at bottom
+local SideM = newInst("TextButton", {
+    Text = "M",
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    TextColor3 = C.RED,
+    BackgroundColor3 = Color3.fromRGB(22,8,10),
+    Size = UDim2.new(0,42,0,42),
+    ZIndex = 18,
+    Parent = Sidebar,
+})
+corner(SideM, 10)
+stroke(SideM, C.RED, 2)
+SideM.MouseButton1Click:Connect(function()
+    MainPanel.Visible = false
+    MainPanelVisible = false
+end)
+
+-- ══ TAB CONTENT HELPERS ══
+
+local function newTab(name)
+    local f = newInst("Frame", {
+        Name = name,
+        Size = UDim2.new(1,0,0,400),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 18,
+        Parent = ContentArea,
+    })
+    padding(f, 14,14,14,14)
+    return f
+end
+
+local function sectionLabel(parent, txt)
+    local row = newInst("Frame", {
+        Size = UDim2.new(1,0,0,22),
+        BackgroundTransparency = 1,
+        ZIndex = 19,
+        Parent = parent,
+    })
+    listLayout(row, Enum.FillDirection.Horizontal, 6)
+    local bar = newInst("Frame", {
+        Size = UDim2.new(0,3,0,14),
+        BackgroundColor3 = C.RED,
+        ZIndex = 20,
+        Parent = row,
+    })
+    corner(bar, 2)
+    newInst("TextLabel", {
+        Text = txt,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextColor3 = C.RED,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,160,0,22),
+        ZIndex = 20,
+        Parent = row,
+    })
+    return row
+end
+
+local function featureRow(parent, txt)
+    local row = newInst("Frame", {
+        Size = UDim2.new(1,0,0,38),
+        BackgroundColor3 = C.BG_CARD,
+        ZIndex = 19,
+        Parent = parent,
+    })
+    corner(row, 8)
+    stroke(row, Color3.fromRGB(50,15,20), 1)
+    padding(row, 0,0,12,12)
+    listLayout(row, Enum.FillDirection.Horizontal, 8)
+    row.VerticalAlignment = Enum.VerticalAlignment.Center
+
+    newInst("TextLabel", {
+        Text = txt,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextColor3 = C.WHITE,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,38),
+        ZIndex = 20,
+        Parent = row,
+    })
+
+    -- pin
+    newInst("TextLabel", {
+        Text = "📌",
+        TextSize = 12,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,20,0,38),
+        ZIndex = 20,
+        Parent = row,
+    })
+
+    -- toggle
+    local toggleFrame = newInst("Frame", {
+        Size = UDim2.new(0,34,0,18),
+        BackgroundColor3 = Color3.fromRGB(50,20,25),
+        ZIndex = 20,
+        Parent = row,
+    })
+    corner(toggleFrame, 9)
+    local toggleDot = newInst("Frame", {
+        Size = UDim2.new(0,14,0,14),
+        Position = UDim2.new(0,2,0,2),
+        BackgroundColor3 = C.WHITE,
+        ZIndex = 21,
+        Parent = toggleFrame,
+    })
+    corner(toggleDot, 7)
+
+    local toggled = false
+    toggleFrame.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+            toggled = not toggled
+            if toggled then
+                tween(toggleFrame, {BackgroundColor3 = C.RED}, 0.2)
+                tween(toggleDot, {Position = UDim2.new(0,18,0,2)}, 0.2, Enum.EasingStyle.Back)
+            else
+                tween(toggleFrame, {BackgroundColor3 = Color3.fromRGB(50,20,25)}, 0.2)
+                tween(toggleDot, {Position = UDim2.new(0,2,0,2)}, 0.2, Enum.EasingStyle.Back)
+            end
+        end
+    end)
+
+    return row, toggled
+end
+
+local function sliderRow(parent, txt, default, min_, max_)
+    local container = newInst("Frame", {
+        Size = UDim2.new(1,0,0,52),
+        BackgroundColor3 = C.BG_CARD,
+        ZIndex = 19,
+        Parent = parent,
+    })
+    corner(container, 8)
+    stroke(container, Color3.fromRGB(50,15,20), 1)
+    padding(container, 8,8,12,12)
+    listLayout(container, Enum.FillDirection.Vertical, 6)
+
+    local topRow = newInst("Frame", {
+        Size = UDim2.new(1,0,0,22),
+        BackgroundTransparency = 1,
+        ZIndex = 20,
+        Parent = container,
+    })
+    listLayout(topRow, Enum.FillDirection.Horizontal, 6)
+
+    newInst("TextLabel", {
+        Text = txt,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextColor3 = C.WHITE,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,22),
+        ZIndex = 21,
+        Parent = topRow,
+    })
+
+    local valLabel = newInst("TextLabel", {
+        Text = tostring(default),
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextColor3 = C.GREY,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0,36,0,22),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        ZIndex = 21,
+        Parent = topRow,
+    })
+
+    local minusBtn = newInst("TextButton", {
+        Text = "-",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextColor3 = C.GREY,
+        BackgroundColor3 = Color3.fromRGB(40,15,20),
+        Size = UDim2.new(0,20,0,20),
+        ZIndex = 21,
+        Parent = topRow,
+    })
+    corner(minusBtn, 4)
+
+    local plusBtn = newInst("TextButton", {
+        Text = "+",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextColor3 = C.GREY,
+        BackgroundColor3 = Color3.fromRGB(40,15,20),
+        Size = UDim2.new(0,20,0,20),
+        ZIndex = 21,
+        Parent = topRow,
+    })
+    corner(plusBtn, 4)
+
+    -- track
+    local track = newInst("Frame", {
+        Size = UDim2.new(1,0,0,4),
+        BackgroundColor3 = Color3.fromRGB(50,20,25),
+        ZIndex = 20,
+        Parent = container,
+    })
+    corner(track, 2)
+
+    local fill = newInst("Frame", {
+        Size = UDim2.new((default-min_)/(max_-min_),0,1,0),
+        BackgroundColor3 = C.RED,
+        ZIndex = 21,
+        Parent = track,
+    })
+    corner(fill, 2)
+
+    local dot = newInst("Frame", {
+        Size = UDim2.new(0,12,0,12),
+        Position = UDim2.new(1,-6,0.5,-6),
+        BackgroundColor3 = C.RED,
+        ZIndex = 22,
+        Parent = fill,
+    })
+    corner(dot, 6)
+    stroke(dot, C.WHITE, 2)
+
+    local curVal = default
+    local function updateVal(v)
+        curVal = math.clamp(v, min_, max_)
+        valLabel.Text = tostring(curVal)
+        local frac = (curVal - min_) / (max_ - min_)
+        tween(fill, {Size = UDim2.new(frac,0,1,0)}, 0.1)
+    end
+
+    minusBtn.MouseButton1Click:Connect(function() updateVal(curVal - 10) end)
+    plusBtn.MouseButton1Click:Connect(function() updateVal(curVal + 10) end)
+
+    return container
+end
+
+local function dropRow(parent, labelTxt, options)
+    local row = newInst("Frame", {
+        Size = UDim2.new(1,0,0,38),
+        BackgroundColor3 = C.BG_CARD,
+        ZIndex = 19,
+        Parent = parent,
+    })
+    corner(row, 8)
+    stroke(row, Color3.fromRGB(50,15,20), 1)
+    padding(row, 0,0,12,12)
+    listLayout(row, Enum.FillDirection.Horizontal, 8)
+    row.VerticalAlignment = Enum.VerticalAlignment.Center
+
+    newInst("TextLabel", {
+        Text = labelTxt,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextColor3 = C.WHITE,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1,0,0,38),
+        ZIndex = 20,
+        Parent = row,
+    })
+
+    local idx = 1
+    local dropLabel = newInst("TextButton", {
+        Text = options[1].." ▾",
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextColor3 = C.GREY,
+        BackgroundColor3 = Color3.fromRGB(40,15,20),
+        Size = UDim2.new(0,100,0,24),
+        ZIndex = 20,
+        Parent = row,
+    })
+    corner(dropLabel, 6)
+
+    dropLabel.MouseButton1Click:Connect(function()
+        idx = (idx % #options) + 1
+        dropLabel.Text = options[idx].." ▾"
+    end)
+end
+
+-- ══ TAB: COMBAT ══
+local TabCombat = newTab("TabCombat")
+TabCombat.Visible = true
+listLayout(TabCombat, Enum.FillDirection.Vertical, 10)
+
+-- two columns using nested frames
+local CombatRow = newInst("Frame", {
+    Size = UDim2.new(1,0,0,320),
+    BackgroundTransparency = 1,
+    ZIndex = 19,
+    Parent = TabCombat,
+})
+listLayout(CombatRow, Enum.FillDirection.Horizontal, 12)
+
+local ColLeft = newInst("Frame", {
+    Size = UDim2.new(0.5,-6,1,0),
+    BackgroundTransparency = 1,
+    ZIndex = 19,
+    Parent = CombatRow,
+})
+listLayout(ColLeft, Enum.FillDirection.Vertical, 8)
+
+local ColRight = newInst("Frame", {
+    Size = UDim2.new(0.5,-6,1,0),
+    BackgroundTransparency = 1,
+    ZIndex = 19,
+    Parent = CombatRow,
+})
+listLayout(ColRight, Enum.FillDirection.Vertical, 8)
+
+sectionLabel(ColLeft, "Strength")
+featureRow(ColLeft, "Super Strength")
+sliderRow(ColLeft, "Strength", 400, 0, 1000)
+sectionLabel(ColLeft, "Others")
+featureRow(ColLeft, "Burn Grab")
+featureRow(ColLeft, "Ragdoll Grab")
+
+sectionLabel(ColRight, "Remove Limbs")
+featureRow(ColRight, "Remove Limb")
+dropRow(ColRight, "Select Limb", {"Right Arm","Left Arm","Right Leg","Left Leg","Head"})
+sectionLabel(ColRight, "Perspective")
+featureRow(ColRight, "Perspective Grab")
+sliderRow(ColRight, "Speed", 50, 0, 200)
+
+-- ══ TAB: AURAS ══
+local TabAuras = newTab("TabAuras")
+listLayout(TabAuras, Enum.FillDirection.Vertical, 10)
+sectionLabel(TabAuras, "Aura Effects")
+featureRow(TabAuras, "Fire Aura")
+featureRow(TabAuras, "Ice Aura")
+featureRow(TabAuras, "Lightning Aura")
+featureRow(TabAuras, "Shadow Aura")
+sectionLabel(TabAuras, "Intensity")
+sliderRow(TabAuras, "Aura Intensity", 75, 0, 100)
+
+-- ══ TAB: TARGET ══
+local TabTarget = newTab("TabTarget")
+listLayout(TabTarget, Enum.FillDirection.Vertical, 10)
+sectionLabel(TabTarget, "Target Lock")
+featureRow(TabTarget, "Auto Target")
+featureRow(TabTarget, "Team Check")
+dropRow(TabTarget, "Target Mode", {"Nearest","Lowest HP","Random"})
+sectionLabel(TabTarget, "FOV")
+sliderRow(TabTarget, "FOV Range", 120, 0, 360)
+
+-- ══ TAB: SERVER ══
+local TabServer = newTab("TabServer")
+listLayout(TabServer, Enum.FillDirection.Vertical, 10)
+sectionLabel(TabServer, "Server Tools")
+featureRow(TabServer, "Auto Rejoin")
+featureRow(TabServer, "VIP Servers Only")
+
+-- ══ TAB: INVINCIBILITY ══
+local TabInvincibility = newTab("TabInvincibility")
+listLayout(TabInvincibility, Enum.FillDirection.Vertical, 10)
+sectionLabel(TabInvincibility, "Protection")
+featureRow(TabInvincibility, "God Mode")
+featureRow(TabInvincibility, "Anti Ragdoll")
+featureRow(TabInvincibility, "Anti Kick")
+sectionLabel(TabInvincibility, "Recovery")
+sliderRow(TabInvincibility, "Regen Rate", 50, 0, 100)
+
+-- activate combat by default
+combatBtn:GetPropertyChangedSignal("AbsolutePosition"):Wait()
+task.defer(function()
+    activeNavBtn = combatBtn
+    tween(combatBtn, {BackgroundColor3 = C.RED, BackgroundTransparency = 0}, 0.01)
+    for _,c in ipairs(combatBtn:GetChildren()) do
+        if c:IsA("TextLabel") and c.TextXAlignment == Enum.TextXAlignment.Left then
+            c.TextColor3 = C.WHITE
+        end
+    end
+end)
+
+-- ════════════════════════════════════════════════
+--  LAUNCH SEQUENCE
+-- ════════════════════════════════════════════════
+task.spawn(function()
+    animateLoad(function()
+        -- show UI
+        TopPill.Visible = true
+        FloatBtn.Visible = true
+        KeybindsPanel.Visible = true
+
+        -- animate them in
+        TopPill.Position = UDim2.new(0.5,-90,0,-50)
+        tween(TopPill, {Position = UDim2.new(0.5,-90,0,10)}, 0.4, Enum.EasingStyle.Back)
+
+        FloatBtn.Position = UDim2.new(0,-70,0.5,-26)
+        tween(FloatBtn, {Position = UDim2.new(0,12,0.5,-26)}, 0.4, Enum.EasingStyle.Back)
+
+        KeybindsPanel.BackgroundTransparency = 1
+        tween(KeybindsPanel, {BackgroundTransparency = 0}, 0.4)
+
+        task.wait(1.5)
+        showPanic()
+    end)
+end)
+
+print("[Moondiety] Loaded.")
